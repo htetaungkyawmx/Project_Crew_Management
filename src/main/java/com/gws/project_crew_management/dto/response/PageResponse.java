@@ -1,0 +1,27 @@
+package com.gws.project_crew_management.dto.response;
+
+import lombok.Builder;
+import lombok.Data;
+import org.springframework.data.domain.Page;
+
+import java.util.List;
+
+@Data
+@Builder
+public class PageResponse<T> {
+    private List<T> content;
+    private long totalCount;
+    private int lastPage;
+    private int currentPage;
+    private int pageSize;
+
+    public static <T> PageResponse<T> from(Page<T> page) {
+        return PageResponse.<T>builder()
+                .content(page.getContent())
+                .totalCount(page.getTotalElements())
+                .lastPage(page.getTotalPages())
+                .currentPage(page.getNumber())
+                .pageSize(page.getSize())
+                .build();
+    }
+}
