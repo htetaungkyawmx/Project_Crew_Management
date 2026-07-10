@@ -26,7 +26,7 @@ public class CrewResponse {
     private String email;
     private String phoneNumber;
     private String emergencyContact;
-    private Rank rank;
+    private String rank;
     private String licenseNumber;
     private LocalDate licenseExpiryDate;
     private String maritalStatus;

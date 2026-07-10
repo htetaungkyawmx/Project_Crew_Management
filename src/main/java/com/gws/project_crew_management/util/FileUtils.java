@@ -15,7 +15,7 @@ import java.util.UUID;
 @Slf4j
 public class FileUtils {
 
-    @Value("${file.upload-dir:uploads}")
+    @Value("${file.upload-dir}")
     private String uploadDir;
 
     public String saveFile(MultipartFile file, String subDirectory) {

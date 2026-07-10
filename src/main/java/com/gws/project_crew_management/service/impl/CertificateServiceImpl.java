@@ -2,9 +2,9 @@ package com.gws.project_crew_management.service.impl;
 
 import com.gws.project_crew_management.dto.request.CertificateRequest;
 import com.gws.project_crew_management.dto.response.CertificateResponse;
+import com.gws.project_crew_management.dto.response.CertificateStatistics;
 import com.gws.project_crew_management.entity.Certificate;
 import com.gws.project_crew_management.entity.Crew;
-import com.gws.project_crew_management.exception.BadRequestException;
 import com.gws.project_crew_management.exception.ResourceNotFoundException;
 import com.gws.project_crew_management.mapper.CertificateMapper;
 import com.gws.project_crew_management.repository.CertificateRepository;
@@ -32,8 +32,9 @@ public class CertificateServiceImpl implements CertificateService {
     private final CertificateMapper certificateMapper;
     private final FileUtils fileUtils;
 
+    @Override
     @Transactional
-    public CertificateResponse create(CertificateRequest request) {
+    public CertificateResponse createCertificate(CertificateRequest request) {
         Crew crew = crewRepository.findById(request.getCrewId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + request.getCrewId()));
 
@@ -41,18 +42,19 @@ public class CertificateServiceImpl implements CertificateService {
         certificate.setCrew(crew);
         certificate.setCreatedAt(LocalDateTime.now());
         certificate.setUpdatedAt(LocalDateTime.now());
+        certificate.setActive(true);
 
         Certificate savedCertificate = certificateRepository.save(certificate);
         log.info("Certificate created successfully with ID: {}", savedCertificate.getId());
         return certificateMapper.toResponse(savedCertificate);
     }
 
+    @Override
     @Transactional
-    public CertificateResponse update(String id, CertificateRequest request) {
+    public CertificateResponse updateCertificate(String id, CertificateRequest request) {
         Certificate existing = certificateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Certificate not found with ID: " + id));
 
-        // Update crew if changed
         if (!existing.getCrew().getId().equals(request.getCrewId())) {
             Crew newCrew = crewRepository.findById(request.getCrewId())
                     .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + request.getCrewId()));
@@ -67,45 +69,21 @@ public class CertificateServiceImpl implements CertificateService {
         return certificateMapper.toResponse(updated);
     }
 
+    @Override
     @Transactional
-    public void delete(String id) {
+    public void deleteCertificate(String id) {
         Certificate certificate = certificateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Certificate not found with ID: " + id));
-
         certificate.setActive(false);
         certificateRepository.save(certificate);
         log.info("Certificate deactivated successfully with ID: {}", id);
     }
 
-    public CertificateResponse getById(String id) {
+    @Override
+    public CertificateResponse getCertificateById(String id) {
         Certificate certificate = certificateRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Certificate not found with ID: " + id));
         return certificateMapper.toResponse(certificate);
-    }
-
-    public Page<CertificateResponse> getAll(Pageable pageable) {
-        return certificateRepository.findAll(pageable)
-                .map(certificateMapper::toResponse);
-    }
-
-    @Override
-    public CertificateResponse createCertificate(CertificateRequest request) {
-        return create(request);
-    }
-
-    @Override
-    public CertificateResponse updateCertificate(String id, CertificateRequest request) {
-        return update(id, request);
-    }
-
-    @Override
-    public void deleteCertificate(String id) {
-        delete(id);
-    }
-
-    @Override
-    public CertificateResponse getCertificateById(String id) {
-        return getById(id);
     }
 
     @Override
@@ -127,6 +105,12 @@ public class CertificateServiceImpl implements CertificateService {
         }
 
         return certificates.map(certificateMapper::toResponse);
+    }
+
+    @Override
+    public Page<CertificateResponse> getCertificatesByCrew(String crewId, Pageable pageable) {
+        return certificateRepository.findByCrewId(crewId, pageable)
+                .map(certificateMapper::toResponse);
     }
 
     @Override
@@ -155,5 +139,21 @@ public class CertificateServiceImpl implements CertificateService {
         LocalDate today = LocalDate.now();
         return certificateRepository.findByExpiryDateBefore(today, pageable)
                 .map(certificateMapper::toResponse);
+    }
+
+    @Override
+    public CertificateStatistics getCertificateStatistics() {
+        LocalDate today = LocalDate.now();
+        long total = certificateRepository.count();
+        long expired = certificateRepository.countByExpiryDateBefore(today);
+        long expiringSoon = certificateRepository.countByExpiryDateBetween(today, today.plusDays(30));
+        long valid = total - expired - expiringSoon;
+
+        return CertificateStatistics.builder()
+                .totalCertificates(total)
+                .validCertificates(valid)
+                .expiringSoon(expiringSoon)
+                .expiredCertificates(expired)
+                .build();
     }
 }

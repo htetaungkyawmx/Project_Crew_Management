@@ -2,6 +2,7 @@ package com.gws.project_crew_management.controller;
 
 import com.gws.project_crew_management.dto.request.InjuryRequest;
 import com.gws.project_crew_management.dto.response.InjuryResponse;
+import com.gws.project_crew_management.dto.response.InjuryStatistics;
 import com.gws.project_crew_management.service.InjuryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +38,16 @@ public class InjuryController {
             @PathVariable String crewId,
             Pageable pageable) {
         return ResponseEntity.ok(injuryService.getInjuriesByCrew(crewId, pageable));
+    }
+
+    @GetMapping("/statistics")
+    public ResponseEntity<InjuryStatistics> getInjuryStatistics() {
+        return ResponseEntity.ok(injuryService.getInjuryStatistics());
+    }
+
+    @GetMapping("/statistics/crew/{crewId}")
+    public ResponseEntity<InjuryStatistics> getInjuryStatisticsByCrew(@PathVariable String crewId) {
+        return ResponseEntity.ok(injuryService.getInjuryStatisticsByCrew(crewId));
     }
 
     @PostMapping

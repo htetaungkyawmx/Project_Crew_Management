@@ -2,6 +2,8 @@ package com.gws.project_crew_management.controller;
 
 import com.gws.project_crew_management.dto.request.CertificateRequest;
 import com.gws.project_crew_management.dto.response.CertificateResponse;
+import com.gws.project_crew_management.dto.response.ApiResponse;
+import com.gws.project_crew_management.dto.response.CertificateStatistics;
 import com.gws.project_crew_management.service.CertificateService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +29,13 @@ public class CertificateController {
             @RequestParam(required = false) Boolean isExpiring,
             Pageable pageable) {
         return ResponseEntity.ok(certificateService.getAllCertificates(search, crewId, certificateType, isExpiring, pageable));
+    }
+
+    @GetMapping("/crew/{crewId}")
+    public ResponseEntity<Page<CertificateResponse>> getCertificatesByCrew(
+            @PathVariable String crewId,
+            Pageable pageable) {
+        return ResponseEntity.ok(certificateService.getCertificatesByCrew(crewId, pageable));
     }
 
     @GetMapping("/{id}")
@@ -67,5 +76,10 @@ public class CertificateController {
     @GetMapping("/expired")
     public ResponseEntity<Page<CertificateResponse>> getExpiredCertificates(Pageable pageable) {
         return ResponseEntity.ok(certificateService.getExpiredCertificates(pageable));
+    }
+
+    @GetMapping("/statistics")
+    public ResponseEntity<CertificateStatistics> getCertificateStatistics() {
+        return ResponseEntity.ok(certificateService.getCertificateStatistics());
     }
 }

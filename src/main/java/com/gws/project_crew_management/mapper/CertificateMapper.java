@@ -21,6 +21,7 @@ public interface CertificateMapper {
     @Mapping(target = "crewName", source = "crew.fullName")
     @Mapping(target = "daysRemaining", expression = "java(calculateDaysRemaining(certificate.getExpiryDate()))")
     @Mapping(target = "status", expression = "java(determineStatus(certificate.getExpiryDate()))")
+    @Mapping(target = "expirationStatus", expression = "java(determineExpirationStatus(certificate.getExpiryDate()))")
     CertificateResponse toResponse(Certificate certificate);
 
     @Mapping(target = "id", ignore = true)
@@ -42,6 +43,16 @@ public interface CertificateMapper {
         long days = ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
         if (days < 0) return "Expired";
         if (days <= 30) return "Expiring Soon";
+        return "Valid";
+    }
+
+    @Named("determineExpirationStatus")
+    default String determineExpirationStatus(LocalDate expiryDate) {
+        if (expiryDate == null) return "None";
+        long days = ChronoUnit.DAYS.between(LocalDate.now(), expiryDate);
+        if (days < -30) return "Date Limit";
+        if (days < 0) return "Expired";
+        if (days <= 30) return "Date Limit";
         return "Valid";
     }
 }

@@ -1,8 +1,6 @@
 package com.gws.project_crew_management.dto.request;
 
-import com.gws.project_crew_management.enums.Rank;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Past;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -35,10 +33,7 @@ public class CrewRequest {
     private String email;
     private String phoneNumber;
     private String emergencyContact;
-
-    @NotNull(message = "Rank is required")
-    private Rank rank;
-
+    private String rank;
     private String licenseNumber;
     private LocalDate licenseExpiryDate;
     private String maritalStatus;

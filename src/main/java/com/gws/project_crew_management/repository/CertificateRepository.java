@@ -9,9 +9,11 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 
 @Repository
 public interface CertificateRepository extends JpaRepository<Certificate, String> {
+
     Page<Certificate> findByCrewId(String crewId, Pageable pageable);
     Page<Certificate> findByCertificateType(String certificateType, Pageable pageable);
     Page<Certificate> findByExpiryDateBetween(LocalDate start, LocalDate end, Pageable pageable);
@@ -23,4 +25,7 @@ public interface CertificateRepository extends JpaRepository<Certificate, String
             "LOWER(c.certificateName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(c.licenseNumber) LIKE LOWER(CONCAT('%', :search, '%'))")
     Page<Certificate> searchCertificates(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT c.certificateName, c.createdAt FROM Certificate c ORDER BY c.createdAt DESC")
+    List<Object[]> findRecentCertificates();
 }

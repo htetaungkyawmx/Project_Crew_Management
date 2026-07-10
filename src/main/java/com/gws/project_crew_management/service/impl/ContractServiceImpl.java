@@ -37,7 +37,6 @@ public class ContractServiceImpl implements ContractService {
     @Override
     @Transactional
     public ContractResponse createContract(ContractRequest request) {
-
         if (request.getEndDate().isBefore(request.getStartDate())) {
             throw new BadRequestException("End date must be after start date");
         }
@@ -58,7 +57,6 @@ public class ContractServiceImpl implements ContractService {
         contract.setCreatedAt(LocalDateTime.now());
         contract.setUpdatedAt(LocalDateTime.now());
 
-        // Generate contract number if not provided
         if (contract.getContractNumber() == null || contract.getContractNumber().isEmpty()) {
             contract.setContractNumber(generateContractNumber(crew, vessel));
         }

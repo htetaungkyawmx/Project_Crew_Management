@@ -14,6 +14,7 @@ import java.util.Optional;
 public interface VesselRepository extends JpaRepository<Vessel, String> {
     Optional<Vessel> findByImoNumber(String imoNumber);
     Page<Vessel> findByIsActive(boolean isActive, Pageable pageable);
+    long countByIsActive(boolean isActive);
 
     @Query("SELECT v FROM Vessel v WHERE " +
             "LOWER(v.vesselName) LIKE LOWER(CONCAT('%', :search, '%')) OR " +

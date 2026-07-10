@@ -12,16 +12,28 @@ public class DashboardResponse {
     private List<ContractExpiry> contractExpiry;
     private List<RecentActivity> recentActivities;
     private List<UpcomingEvent> upcomingEvents;
+    private List<OverdueCrew> overdueCrews;
+    private List<EducationExpiry> educationExpiry;
+    private PieChartData pieChart;
 
     @Data
     @Builder
     public static class DashboardStats {
         private long totalCrew;
+        private long signOn;
+        private long signOff;
         private long activeCrew;
         private long expiredCertificates;
         private long expiringSoon;
         private long activeContracts;
         private long contractsExpiringSoon;
+        private long totalCertificates;
+        private long totalContracts;
+        private long totalPPT;
+        private long totalVessels;
+        private long activeVessels;
+        private long inactiveVessels;
+        private long totalPieChart;
     }
 
     @Data
@@ -61,5 +73,44 @@ public class DashboardResponse {
         private String date;
         private String type;
         private String description;
+    }
+
+    @Data
+    @Builder
+    public static class OverdueCrew {
+        private String crewName;
+        private String vesselName;
+        private String rank;
+        private long overdueDays;
+        private String status;
+    }
+
+    @Data
+    @Builder
+    public static class EducationExpiry {
+        private String crewName;
+        private String vesselName;
+        private String rank;
+        private String educationName;
+        private String expireDate;
+        private String capacity;
+        private String remainingDays;
+    }
+
+    @Data
+    @Builder
+    public static class PieChartData {
+        private long totalCrew;
+        private long signOn;
+        private long signOff;
+        private List<PieChartSegment> segments;
+    }
+
+    @Data
+    @Builder
+    public static class PieChartSegment {
+        private String label;
+        private long value;
+        private String color;
     }
 }

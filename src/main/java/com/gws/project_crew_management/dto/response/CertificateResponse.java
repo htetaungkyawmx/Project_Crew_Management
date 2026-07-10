@@ -27,8 +27,9 @@ public class CertificateResponse {
     private String fileUrl;
     private String remarks;
     private boolean isActive;
-    private Long daysRemaining; // Computed field
-    private String status; // Valid, Expiring, Expired
+    private Long daysRemaining;
+    private String status;
+    private String expirationStatus;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

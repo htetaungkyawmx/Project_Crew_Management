@@ -2,6 +2,7 @@ package com.gws.project_crew_management.service.impl;
 
 import com.gws.project_crew_management.dto.request.InjuryRequest;
 import com.gws.project_crew_management.dto.response.InjuryResponse;
+import com.gws.project_crew_management.dto.response.InjuryStatistics;
 import com.gws.project_crew_management.entity.Injury;
 import com.gws.project_crew_management.entity.Crew;
 import com.gws.project_crew_management.exception.ResourceNotFoundException;
@@ -16,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -27,8 +29,9 @@ public class InjuryServiceImpl implements InjuryService {
     private final CrewRepository crewRepository;
     private final InjuryMapper injuryMapper;
 
+    @Override
     @Transactional
-    public InjuryResponse create(InjuryRequest request) {
+    public InjuryResponse createInjury(InjuryRequest request) {
         Crew crew = crewRepository.findById(request.getCrewId())
                 .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + request.getCrewId()));
 
@@ -42,12 +45,12 @@ public class InjuryServiceImpl implements InjuryService {
         return injuryMapper.toResponse(savedInjury);
     }
 
+    @Override
     @Transactional
-    public InjuryResponse update(String id, InjuryRequest request) {
+    public InjuryResponse updateInjury(String id, InjuryRequest request) {
         Injury existing = injuryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Injury record not found with ID: " + id));
 
-        // Update crew if changed
         if (!existing.getCrew().getId().equals(request.getCrewId())) {
             Crew newCrew = crewRepository.findById(request.getCrewId())
                     .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + request.getCrewId()));
@@ -62,41 +65,18 @@ public class InjuryServiceImpl implements InjuryService {
         return injuryMapper.toResponse(updated);
     }
 
+    @Override
     @Transactional
-    public void delete(String id) {
+    public void deleteInjury(String id) {
         injuryRepository.deleteById(id);
         log.info("Injury record deleted successfully with ID: {}", id);
     }
 
-    public InjuryResponse getById(String id) {
+    @Override
+    public InjuryResponse getInjuryById(String id) {
         Injury injury = injuryRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Injury record not found with ID: " + id));
         return injuryMapper.toResponse(injury);
-    }
-
-    public Page<InjuryResponse> getAll(Pageable pageable) {
-        return injuryRepository.findAll(pageable)
-                .map(injuryMapper::toResponse);
-    }
-
-    @Override
-    public InjuryResponse createInjury(InjuryRequest request) {
-        return create(request);
-    }
-
-    @Override
-    public InjuryResponse updateInjury(String id, InjuryRequest request) {
-        return update(id, request);
-    }
-
-    @Override
-    public void deleteInjury(String id) {
-        delete(id);
-    }
-
-    @Override
-    public InjuryResponse getInjuryById(String id) {
-        return getById(id);
     }
 
     @Override
@@ -120,5 +100,39 @@ public class InjuryServiceImpl implements InjuryService {
     public Page<InjuryResponse> getInjuriesByCrew(String crewId, Pageable pageable) {
         return injuryRepository.findByCrewId(crewId, pageable)
                 .map(injuryMapper::toResponse);
+    }
+
+    @Override
+    public InjuryStatistics getInjuryStatistics() {
+        long total = injuryRepository.count();
+        long underTreatment = injuryRepository.countByRecoveryDateIsNull();
+        long recovered = injuryRepository.countByRecoveryDateBefore(LocalDate.now());
+        long workRelated = injuryRepository.countByIsWorkRelated(true);
+        long nonWorkRelated = injuryRepository.countByIsWorkRelated(false);
+
+        return InjuryStatistics.builder()
+                .totalInjuries(total)
+                .underTreatment(underTreatment)
+                .recovered(recovered)
+                .workRelated(workRelated)
+                .nonWorkRelated(nonWorkRelated)
+                .build();
+    }
+
+    @Override
+    public InjuryStatistics getInjuryStatisticsByCrew(String crewId) {
+        long total = injuryRepository.countByCrewId(crewId);
+        long underTreatment = injuryRepository.countByCrewIdAndRecoveryDateIsNull(crewId);
+        long recovered = injuryRepository.countByCrewIdAndRecoveryDateBefore(crewId, LocalDate.now());
+        long workRelated = injuryRepository.countByCrewIdAndIsWorkRelated(crewId, true);
+        long nonWorkRelated = injuryRepository.countByCrewIdAndIsWorkRelated(crewId, false);
+
+        return InjuryStatistics.builder()
+                .totalInjuries(total)
+                .underTreatment(underTreatment)
+                .recovered(recovered)
+                .workRelated(workRelated)
+                .nonWorkRelated(nonWorkRelated)
+                .build();
     }
 }

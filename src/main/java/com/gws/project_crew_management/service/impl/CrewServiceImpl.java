@@ -2,7 +2,8 @@ package com.gws.project_crew_management.service.impl;
 
 import com.gws.project_crew_management.dto.request.CrewRequest;
 import com.gws.project_crew_management.dto.response.*;
-import com.gws.project_crew_management.entity.*;
+import com.gws.project_crew_management.entity.Crew;
+import com.gws.project_crew_management.entity.Vessel;
 import com.gws.project_crew_management.exception.BadRequestException;
 import com.gws.project_crew_management.exception.ResourceNotFoundException;
 import com.gws.project_crew_management.mapper.CrewMapper;
@@ -18,7 +19,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -28,32 +28,37 @@ public class CrewServiceImpl implements CrewService {
     private final CrewRepository crewRepository;
     private final CrewMapper crewMapper;
     private final FileUtils fileUtils;
+    private final VesselRepository vesselRepository;
 
+    @Override
     @Transactional
-    public CrewResponse create(CrewRequest request) {
-        // Check if seaman code already exists
+    public CrewResponse createCrew(CrewRequest request) {
         if (crewRepository.existsBySeamanCode(request.getSeamanCode())) {
             throw new BadRequestException("Seaman code already exists: " + request.getSeamanCode());
         }
 
         Crew crew = crewMapper.toEntity(request);
+        crew.setFullName(request.getFirstName() + " " + request.getLastName());
         crew.setCreatedAt(LocalDateTime.now());
         crew.setUpdatedAt(LocalDateTime.now());
 
-        // Set full name
-        crew.setFullName(request.getFirstName() + " " + request.getLastName());
+        if (request.getCurrentVesselId() != null && !request.getCurrentVesselId().isEmpty()) {
+            Vessel vessel = vesselRepository.findById(request.getCurrentVesselId())
+                    .orElseThrow(() -> new ResourceNotFoundException("Vessel not found with ID: " + request.getCurrentVesselId()));
+            crew.setCurrentVessel(vessel);
+        }
 
         Crew savedCrew = crewRepository.save(crew);
         log.info("Crew created successfully with ID: {}", savedCrew.getId());
         return crewMapper.toResponse(savedCrew);
     }
 
+    @Override
     @Transactional
-    public CrewResponse update(String id, CrewRequest request) {
+    public CrewResponse updateCrew(String id, CrewRequest request) {
         Crew existingCrew = crewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + id));
 
-        // Check seaman code uniqueness if changed
         if (!existingCrew.getSeamanCode().equals(request.getSeamanCode()) &&
                 crewRepository.existsBySeamanCode(request.getSeamanCode())) {
             throw new BadRequestException("Seaman code already exists: " + request.getSeamanCode());
@@ -62,57 +67,36 @@ public class CrewServiceImpl implements CrewService {
         crewMapper.updateEntity(request, existingCrew);
         existingCrew.setUpdatedAt(LocalDateTime.now());
 
+        if (request.getCurrentVesselId() != null) {
+            if (request.getCurrentVesselId().isEmpty()) {
+                existingCrew.setCurrentVessel(null);
+            } else {
+                Vessel vessel = vesselRepository.findById(request.getCurrentVesselId())
+                        .orElseThrow(() -> new ResourceNotFoundException("Vessel not found with ID: " + request.getCurrentVesselId()));
+                existingCrew.setCurrentVessel(vessel);
+            }
+        }
+
         Crew updatedCrew = crewRepository.save(existingCrew);
         log.info("Crew updated successfully with ID: {}", updatedCrew.getId());
         return crewMapper.toResponse(updatedCrew);
     }
 
+    @Override
     @Transactional
-    public void delete(String id) {
+    public void deleteCrew(String id) {
         Crew crew = crewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + id));
-
         crew.setActive(false);
         crewRepository.save(crew);
         log.info("Crew deactivated successfully with ID: {}", id);
     }
 
-    public CrewResponse getById(String id) {
+    @Override
+    public CrewResponse getCrewById(String id) {
         Crew crew = crewRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Crew not found with ID: " + id));
         return crewMapper.toResponse(crew);
-    }
-
-    public Page<CrewResponse> getAll(Pageable pageable) {
-        return crewRepository.findAll(pageable)
-                .map(crewMapper::toResponse);
-    }
-
-    @Override
-    public CrewResponse getCrewBySeamanCode(String seamanCode) {
-        Crew crew = crewRepository.findBySeamanCode(seamanCode)
-                .orElseThrow(() -> new ResourceNotFoundException("Crew not found with seaman code: " + seamanCode));
-        return crewMapper.toResponse(crew);
-    }
-
-    @Override
-    public CrewResponse createCrew(CrewRequest request) {
-        return create(request);
-    }
-
-    @Override
-    public CrewResponse updateCrew(String id, CrewRequest request) {
-        return update(id, request);
-    }
-
-    @Override
-    public void deleteCrew(String id) {
-        delete(id);
-    }
-
-    @Override
-    public CrewResponse getCrewById(String id) {
-        return getById(id);
     }
 
     @Override
@@ -135,6 +119,13 @@ public class CrewServiceImpl implements CrewService {
     }
 
     @Override
+    public CrewResponse getCrewBySeamanCode(String seamanCode) {
+        Crew crew = crewRepository.findBySeamanCode(seamanCode)
+                .orElseThrow(() -> new ResourceNotFoundException("Crew not found with seaman code: " + seamanCode));
+        return crewMapper.toResponse(crew);
+    }
+
+    @Override
     @Transactional
     public String uploadProfileImage(String crewId, MultipartFile file) {
         Crew crew = crewRepository.findById(crewId)
@@ -149,37 +140,31 @@ public class CrewServiceImpl implements CrewService {
 
     @Override
     public Page<CertificateResponse> getCrewCertificates(String crewId, Pageable pageable) {
-        // Implementation will use CertificateRepository
         return Page.empty();
     }
 
     @Override
     public Page<ContractResponse> getCrewContracts(String crewId, Pageable pageable) {
-        // Implementation will use ContractRepository
         return Page.empty();
     }
 
     @Override
     public Page<FamilyResponse> getCrewFamily(String crewId, Pageable pageable) {
-        // Implementation will use FamilyRepository
         return Page.empty();
     }
 
     @Override
     public Page<InjuryResponse> getCrewInjuries(String crewId, Pageable pageable) {
-        // Implementation will use InjuryRepository
         return Page.empty();
     }
 
     @Override
     public Page<AccidentResponse> getCrewAccidents(String crewId, Pageable pageable) {
-        // Implementation will use AccidentRepository
         return Page.empty();
     }
 
     @Override
     public Page<QualificationResponse> getCrewQualifications(String crewId, Pageable pageable) {
-        // Implementation will use QualificationRepository
         return Page.empty();
     }
 }

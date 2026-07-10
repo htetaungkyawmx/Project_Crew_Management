@@ -10,6 +10,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -27,9 +28,16 @@ public interface ContractRepository extends JpaRepository<Contract, String> {
 
     @Query("SELECT COUNT(c) FROM Contract c WHERE c.status = :status")
     long countByStatus(@Param("status") String status);
+
     long countByEndDateBetween(LocalDate start, LocalDate end);
 
     @Query("SELECT c FROM Contract c WHERE " +
             "LOWER(c.contractNumber) LIKE LOWER(CONCAT('%', :search, '%'))")
     Page<Contract> searchContracts(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT c.contractNumber, c.createdAt FROM Contract c ORDER BY c.createdAt DESC")
+    List<Object[]> findRecentContracts();
+
+    @Query("SELECT e.eventDate, e.title, e.description, e.eventType FROM CalendarEvent e WHERE e.eventDate BETWEEN :startDate AND :endDate ORDER BY e.eventDate ASC")
+    List<Object[]> findUpcomingEvents(@Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate);
 }

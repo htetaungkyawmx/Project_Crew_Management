@@ -8,6 +8,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -26,4 +27,7 @@ public interface CrewRepository extends JpaRepository<Crew, String> {
             "LOWER(c.seamanCode) LIKE LOWER(CONCAT('%', :search, '%')) OR " +
             "LOWER(c.email) LIKE LOWER(CONCAT('%', :search, '%'))")
     Page<Crew> searchCrews(@Param("search") String search, Pageable pageable);
+
+    @Query("SELECT c.fullName, c.createdAt FROM Crew c ORDER BY c.createdAt DESC")
+    List<Object[]> findRecentCrews();
 }
